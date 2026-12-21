@@ -2,10 +2,10 @@
 :root{font:15px/1.5 system-ui,sans-serif;color:#182d30;background:#f3f6f5;--line:#dbe3e0;--quiet:#526669;--ink:#123739}
 body,h1,h2,h3,p{margin:0}
 .wrap{width:min(1240px,92%);margin:auto}
-.bar,strong{display:flex;align-items:center;gap:14px}
+.bar,header strong{display:flex;align-items:center;gap:14px}
 header{background:#102d30;color:white}
 header .bar{min-height:74px}
-strong{font-size:19px;letter-spacing:-.6px}
+header strong{font-size:19px;letter-spacing:-.6px}
 svg{color:#6ee7bd;fill:currentColor}
 #mode{margin-left:auto;font-size:13px;color:#a6efd3}
 button,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 14px;background:white}
@@ -56,6 +56,15 @@ pre{white-space:pre-wrap;background:#edf5f3;padding:14px}
 @media(max-width:980px){.layout{grid-template-columns:100%}#metrics{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.bar{gap:8px;flex-wrap:wrap}header .bar{padding:14px 0}header button{width:100%}.title{margin:22px 0 16px}.row{grid-template-columns:1fr auto;padding:18px}.strip{grid-column:1/-1;justify-content:start}.strip i{height:14px;width:10px}#metrics{gap:9px}#metrics button{font-size:13px;padding:10px}#metrics b{font-size:22px}.section,footer,#details{padding:16px}}
 
-#details .advice{white-space:pre-line;color:var(--ink);padding:14px;background:#edf7f3;border-radius:10px}
+.advice{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:14px;line-height:1.55}
+.advice .bar{flex-wrap:wrap;background:#edf7f3;margin:-16px -16px 0;padding:12px 16px;border-radius:11px 11px 0 0;font-weight:650}
+.advice h4{margin:16px 0 4px;font-size:14px;color:#146356}
+.advice h4:first-of-type{margin-top:12px}
+#details .advice p{font-size:inherit;color:inherit;margin-top:4px}
+#details .advice p+p{margin-top:12px}
+.advice ul,.advice ol{margin:6px 0 0;padding-left:20px}
+.advice li+li{margin-top:10px}
+.advice li::marker{color:#18755f}
+.advice code{background:#eef2f1;border-radius:4px;padding:1px 4px;font-size:.93em}
 
 .auto-review{display:block;margin-top:5px;color:#146356;font-weight:600}

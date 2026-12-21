@@ -26,6 +26,63 @@ function link(text, url) {
   a.target = '_blank';
   return a;
 }
+// Model output is untrusted. Only create known elements and literal text nodes.
+function inlineReview(node, text) {
+  let start = 0;
+  for (const token of text.matchAll(/`([^`]+)`|\*\*([^*]+)\*\*/g)) {
+    node.append(text.slice(start, token.index));
+    node.append(token[1] ? el('code',token[1]) : el('strong',token[2]));
+    start = token.index + token[0].length;
+  }
+  node.append(text.slice(start));
+}
+
+function reviewCard(review) {
+  const card = el('article',null,'advice');
+  const header = el('div',null,'bar');
+  header.append(link('PR #'+review.number,review.url),el('small',review.model+' / '+review.sha));
+  card.append(header);
+  let list, paragraph;
+  for (const raw of review.advice.split(/\r?\n/)) {
+    let line = raw.trim();
+    if (!line) {
+      list = paragraph = null;
+      continue;
+    }
+    const bullet = line.match(/^(?:[-*+]|\d+[.)])\s+(.+)/);
+    if (bullet) {
+      const tag = /^\d/.test(line) ? 'ol' : 'ul';
+      if (list?.localName !== tag) {
+        list = el(tag);
+        card.append(list);
+      }
+      const item = el('li');
+      inlineReview(item,bullet[1]);
+      list.append(item);
+      paragraph = null;
+      continue;
+    }
+    list = null;
+    const heading = line.match(/^#{1,6}\s+(.+)/);
+    const label = line.match(/^(?:\*\*([^*]+?):\*\*|\*\*([^*]+?)\*\*:|(Verdict|Findings|Defects|Suggestions|Verification step|Blockers):)\s*(.*)$/i);
+    if (heading || label) {
+      const title = heading ? heading[1] : label[1] || label[2] || label[3];
+      const h = el('h4');
+      inlineReview(h,title);
+      card.append(h);
+      paragraph = null;
+      line = heading ? '' : label[4];
+      if (!line) continue;
+    }
+    if (!paragraph) {
+      paragraph = el('p');
+      card.append(paragraph);
+    } else paragraph.append(' ');
+    inlineReview(paragraph,line);
+  }
+  return card;
+}
+
 function details() {
   const box = $('#details');
   box.replaceChildren();
@@ -45,10 +102,8 @@ function details() {
       reviews.length + ' reviewed / ' + (latest.pulls ?? 'unknown') + ' open';
     box.append(el('p',status + (automatic.time ? ' / Last check '+date(automatic.time) : '')));
   }
-  for (const review of reviews) {
-    box.append(el('h3','AI review / advisory'),link('PR #'+review.number,review.url),
-      el('p',review.model+' / '+review.sha),el('p',review.advice,'advice'));
-  }
+  if (reviews.length) box.append(el('h3','AI review / advisory'));
+  for (const review of reviews) box.append(reviewCard(review));
   box.append(el('h3','Latest checks'));
   if (!latest.checks.length) box.append(el('p','No push checks or monitored outcomes found.'));
   for (const c of latest.checks) {
