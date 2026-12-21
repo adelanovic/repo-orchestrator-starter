@@ -1,0 +1,8 @@
+{
+  "starter": {
+    "path": ".",
+    "github": "@self",
+    "branch": "main",
+    "required_ci": ["test.yml"]
+  }
+}

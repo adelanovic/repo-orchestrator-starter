@@ -1,0 +1,19 @@
+{
+  "web": {
+    "github": "example-org/web",
+    "branch": "main",
+    "required_ci": ["ci.yml"],
+    "monitor": {"refresh.yml": ["schedule", "workflow_dispatch"]},
+    "schedule_max_hours": 36
+  },
+  "library": {
+    "github": "example-org/library",
+    "branch": "main",
+    "required_ci": ["test.yml"],
+    "repair": {
+      "image": "python:3.12-slim",
+      "files": ["src/math_utils.py"],
+      "test": ["python", "-B", "-m", "unittest", "discover", "-s", "tests"]
+    }
+  }
+}
