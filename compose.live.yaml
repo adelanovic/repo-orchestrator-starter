@@ -5,3 +5,4 @@ services:
       - GH_TOKEN
     volumes:
       - ./projects.local.json:/app/projects.json:ro
+      - ./.reviews:/app/.reviews:ro

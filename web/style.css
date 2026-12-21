@@ -55,3 +55,5 @@ textarea{width:100%}
 pre{white-space:pre-wrap;background:#edf5f3;padding:14px}
 @media(max-width:980px){.layout{grid-template-columns:100%}#metrics{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.bar{gap:8px;flex-wrap:wrap}header .bar{padding:14px 0}header button{width:100%}.title{margin:22px 0 16px}.row{grid-template-columns:1fr auto;padding:18px}.strip{grid-column:1/-1;justify-content:start}.strip i{height:14px;width:10px}#metrics{gap:9px}#metrics button{font-size:13px;padding:10px}#metrics b{font-size:22px}.section,footer,#details{padding:16px}}
+
+#details .advice{white-space:pre-line;color:var(--ink);padding:14px;background:#edf7f3;border-radius:10px}

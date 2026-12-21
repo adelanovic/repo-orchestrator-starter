@@ -9,3 +9,5 @@ repair.json
 *.pem
 *.key
 *.db*
+
+.reviews/

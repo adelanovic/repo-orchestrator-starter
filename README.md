@@ -160,6 +160,30 @@ action-required runs, and overdue schedules. Pending or missing checks can
 still leave a scan green. Only successful required push checks count toward
 deployment. See the JSON deployment_blockers field for details.
 
+## Review one pull request locally
+
+With GitHub CLI signed in, a configured projects.local.json and a signed-in
+Claude Code CLI, run the following in PowerShell. Replace web and 1 with the
+project key and PR number. Other providers below also work.
+
+```powershell
+$env:AI_PROVIDER = "claude-cli"
+$env:AI_MODEL = "sonnet"
+python review_pr.py web 1
+```
+
+The command sends up to 100 file patches (32,000 serialized characters) to the
+selected provider. Missing or truncated diffs can limit its findings. Claude
+Code runs from a temporary directory in safe mode with tools disabled. Usage
+counts against your provider account. The command prints advice and stores it
+under .reviews in this checkout. Treat those files as private. No GitHub
+review, approval or merge is submitted.
+
+Select the project in the live Compose dashboard. It mounts .reviews read-only
+and shows advice matching the head and base revisions from the last scan.
+Rebuild older containers using the live Compose command above. Run the command
+again for a new revision. Scheduled scans never invoke the model.
+
 ## Optional AI and write operations
 
 The hosted workflows never invoke a model, publish patches or deploy.

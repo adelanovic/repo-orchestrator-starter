@@ -36,6 +36,10 @@ function details() {
   box.append(head, el('p', date(latest.time)+(latest.sha ? ' · '+latest.sha : '')));
   for (const note of latest.actions) box.append(el('div',note,'note'));
   for (const [issue,n] of Object.entries(recurring)) box.append(el('p',issue+' · '+n+' separate incidents'));
+  for (const review of projects[selected].reviews || []) {
+    box.append(el('h3','AI review / advisory'),link('PR #'+review.number,review.url),
+      el('p',review.model+' / '+review.sha),el('p',review.advice,'advice'));
+  }
   box.append(el('h3','Latest checks'));
   if (!latest.checks.length) box.append(el('p','No push checks or monitored outcomes found.'));
   for (const c of latest.checks) {

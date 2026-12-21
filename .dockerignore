@@ -9,3 +9,5 @@
 !web/index.html
 !web/style.css
 !web/app.js
+
+!review_pr.py

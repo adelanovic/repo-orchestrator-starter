@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 
+import review_pr
 import operations
 import orchestrator
 
@@ -37,6 +38,21 @@ def sample():
                 stamp = now - timedelta(hours=6 * (17 - i))
                 operations.record(db, name, report, timestamp=stamp.isoformat())
         return operations.timeline(db, projects)
+
+
+def advice_for(repo, pulls, folder=Path(__file__).with_name(".reviews")):
+    reviews = []
+    for pr in pulls:
+        path = folder / review_pr.filename(repo, pr["number"])
+        try:
+            item = json.loads(path.read_text(encoding="utf8"))
+            if (item["repo"] == repo and item["number"] == pr["number"] and
+                    item["head"] == pr["sha"] and item["base"] == pr["base"]):
+                reviews.append(dict(number=pr["number"], url=pr["url"], sha=pr["sha"][:12],
+                                    model=item["model"], advice=item["advice"]))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return reviews
 
 
 def handler(snapshot):
@@ -83,12 +99,15 @@ def main():
     state = {"sample": not projects, "interval": args.interval, "scanning": False,
              "error": False, "projects": sample() if not projects else {}}
 
+    open_pulls = {}
+
     def poll():
         while True:
             state["scanning"] = True
             try:
                 for name, p in projects.items():
                     report = orchestrator.inspect_project(p, remote_only=True)
+                    open_pulls[name] = report.get("review", {}).get("pulls", [])
                     operations.record(args.history, name, report)
                 state["error"] = False
             except Exception as exc:
@@ -102,6 +121,8 @@ def main():
         data = state.copy()
         if projects:
             data["projects"] = operations.timeline(args.history, projects)
+            for name, group in data["projects"].items():
+                group["reviews"] = advice_for(projects[name].get("github"), open_pulls.get(name, []))
         return data
 
     host = "0.0.0.0" if os.getenv("ORCHESTRATOR_CONTAINER") == "1" else "127.0.0.1"
