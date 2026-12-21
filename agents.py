@@ -168,7 +168,7 @@ def ci_agent(project, sha, ai):
 
 def describe_run(project, run, ai):
     state = run["conclusion"] if run["status"] == "completed" else run["status"]
-    record = {"state": state, "url": run["html_url"], "created_at": run.get("created_at", "-")}
+    record = {"state": state, "url": run["html_url"], "attempt": run.get("run_attempt", 1), "created_at": run.get("created_at", "-")}
     if state in ("failure", "timed_out"):
         jobs = api(project, f"actions/runs/{run['id']}/jobs?per_page=100")
         record["failed_jobs"] = [

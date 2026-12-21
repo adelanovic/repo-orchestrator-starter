@@ -6,6 +6,28 @@ Try a repair loop in Docker before connecting a model or granting write access.
 
 **Python 3.10+ · Standard library · GitHub Actions · MIT**
 
+## Private cloud dashboard and incident inbox
+
+Use a private copy with Actions enabled. Set repository variables ENABLE_MONITOR and ENABLE_CLOUD_DASHBOARD to true. The publisher skips public repositories.
+
+Run **Monitor managed repositories** on the default branch. The scan reads
+the targets. A separate job publishes the report to the **operations** branch
+in this repository, including when a check fails. Reserve that branch for
+generated files. Open its README on GitHub for status, evidence and requests.
+Check the timestamp if a run fails before publishing.
+
+To record a decision, copy the request ID, choose **Run workflow** on the
+default branch, select approve or decline and paste the ID. Anyone with
+workflow dispatch access can decide. A fresh scan must match the original
+request. A decision records the actor and proposal only. It grants no permission
+to edit, deploy or rerun target workflows. Review any actual patch separately.
+A missing revision blocks decisions. Refresh after a stale-request error.
+
+The current snapshot shows eight scans and twenty events. Git history retains
+earlier evidence, including job and step names. Keep the repository private.
+Disable ENABLE_CLOUD_DASHBOARD to stop publication. The local SQLite dashboard
+has its own history.
+
 ## Start the dashboard
 
 Clone the repository and run `docker compose up -d --build`. Open
