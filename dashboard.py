@@ -55,6 +55,19 @@ def advice_for(repo, pulls, folder=Path(__file__).with_name(".reviews")):
     return reviews
 
 
+def automatic_status(project, folder=Path(__file__).with_name(".reviews")):
+    repo = project.get("github")
+    if project.get("auto_review") is not True or not repo:
+        return None
+    try:
+        status = json.loads((folder / (repo.replace("/", "@") + ".status.json")).read_text())
+        if status["repo"] == repo and status["branch"] == project["branch"]:
+            return status
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return {"failed": 0, "time": None}
+
+
 def handler(snapshot):
     class Dashboard(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -122,7 +135,14 @@ def main():
         if projects:
             data["projects"] = operations.timeline(args.history, projects)
             for name, group in data["projects"].items():
-                group["reviews"] = advice_for(projects[name].get("github"), open_pulls.get(name, []))
+                pulls = open_pulls.get(name, [])
+                status = automatic_status(projects[name])
+                if status:
+                    group["automatic"] = {"time": status["time"], "failed": status["failed"]}
+                    if "pulls" in status and status["time"] >= group["latest"]["time"]:
+                        pulls = status["pulls"]
+                        group["latest"].update(pulls=len(pulls), more=False)
+                group["reviews"] = advice_for(projects[name].get("github"), pulls)
         return data
 
     host = "0.0.0.0" if os.getenv("ORCHESTRATOR_CONTAINER") == "1" else "127.0.0.1"

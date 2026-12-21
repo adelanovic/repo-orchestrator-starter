@@ -182,7 +182,22 @@ review, approval or merge is submitted.
 Select the project in the live Compose dashboard. It mounts .reviews read-only
 and shows advice matching the head and base revisions from the last scan.
 Rebuild older containers using the live Compose command above. Run the command
-again for a new revision. Scheduled scans never invoke the model.
+again for a new revision. The dashboard and cloud scans never invoke the model.
+
+## Automatic Sonnet reviews on Windows
+
+Enable `"auto_review": true` only for approved projects in projects.local.json.
+Run `.\schedule_reviews.ps1` once from the checkout with GitHub CLI and Claude
+Code signed in. Use `.\schedule_reviews.ps1 -Remove` to stop. The Windows task
+runs immediately and every ten minutes while signed in. Keep this trusted
+checkout in place. Changes to its scripts will run as your user.
+
+Open PRs including drafts and forks against each configured branch are eligible.
+New head or base commits trigger a new review. Errors retry on the next pass.
+Provider usage can accumulate on active projects. The same data limits and
+sharing rules as a manual review apply. Nothing is posted or merged.
+The dashboard reads the latest local results from .reviews. Docker is optional
+for the worker. Run `python auto_review.py` for a single pass.
 
 ## Optional AI and write operations
 

@@ -36,7 +36,16 @@ function details() {
   box.append(head, el('p', date(latest.time)+(latest.sha ? ' · '+latest.sha : '')));
   for (const note of latest.actions) box.append(el('div',note,'note'));
   for (const [issue,n] of Object.entries(recurring)) box.append(el('p',issue+' · '+n+' separate incidents'));
-  for (const review of projects[selected].reviews || []) {
+  const {automatic, reviews = []} = projects[selected];
+  if (automatic) {
+    box.append(el('h3','Automatic Sonnet reviews'));
+    const status = !automatic.time ? 'Waiting for first check' :
+      automatic.failed ? 'Review check failed. Retrying on the next scan.' :
+      latest.pulls === 0 ? 'No open PRs to review' :
+      reviews.length + ' reviewed / ' + (latest.pulls ?? 'unknown') + ' open';
+    box.append(el('p',status + (automatic.time ? ' / Last check '+date(automatic.time) : '')));
+  }
+  for (const review of reviews) {
     box.append(el('h3','AI review / advisory'),link('PR #'+review.number,review.url),
       el('p',review.model+' / '+review.sha),el('p',review.advice,'advice'));
   }
@@ -90,6 +99,14 @@ function render() {
       bar.title=date(e.time)+' · '+labels[e.status];
       strip.append(bar);
     }
+    if (projects[name].automatic) {
+      const auto = projects[name].automatic;
+      const count = projects[name].reviews.length;
+      const summary = auto.failed ? 'Review error' : !auto.time ? 'Waiting for first check' :
+        auto.overdue ? 'Check overdue' :
+        count ? count+' reviewed' : latest.pulls ? 'Review pending' : 'Last check '+date(auto.time);
+      identity.append(el('small','Sonnet / '+summary,'auto-review'));
+    }
     b.append(identity,badge(latest.status),strip);
     $('#list').append(b);
   }
@@ -104,6 +121,10 @@ async function refresh() {
     $('#time').textContent = data.error?'Scan error · showing saved results':data.sample?
       'Example incidents · connect your projects to start':data.scanning?'Scanning…':
       'Scans every '+Math.round(data.interval/60)+' min';
+    for (const project of Object.values(data.projects)) {
+      const auto = project.automatic;
+      if (auto?.time) auto.overdue = Date.now()-Date.parse(auto.time)>25*60000;
+    }
     if (JSON.stringify(projects)!==JSON.stringify(data.projects) || !$('#metrics').children.length) {
       projects=data.projects;render();
     }
