@@ -22,7 +22,7 @@ permissions:
   actions: read
 jobs:
   scan:
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'workflow_dispatch' || vars.ENABLE_MONITOR == 'true')
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'workflow_dispatch' || vars.ENABLE_MONITOR == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

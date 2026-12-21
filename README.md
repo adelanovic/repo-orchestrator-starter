@@ -194,7 +194,10 @@ checkout in place. Changes to its scripts will run as your user.
 
 Open PRs including drafts and forks against each configured branch are eligible.
 New head or base commits trigger a new review. Errors retry on the next pass.
-Provider usage can accumulate on active projects. The same data limits and
+The local automatic worker allows 12 attempts per UTC day across projects
+and 3 per PR, including unsuccessful attempts. Further reviews wait until the
+next UTC day. Cached results cost no attempts. Manual reviews are separate.
+These limits count requests, not tokens or dollars. The same data limits and
 sharing rules as a manual review apply. Nothing is posted or merged.
 The dashboard reads the latest local results from .reviews. Docker is optional
 for the worker. Run `python auto_review.py` for a single pass.

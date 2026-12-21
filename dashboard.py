@@ -138,7 +138,8 @@ def main():
                 pulls = open_pulls.get(name, [])
                 status = automatic_status(projects[name])
                 if status:
-                    group["automatic"] = {"time": status["time"], "failed": status["failed"]}
+                    group["automatic"] = {"time": status["time"], "failed": status["failed"],
+                                          "deferred": status.get("deferred", 0)}
                     if "pulls" in status and status["time"] >= group["latest"]["time"]:
                         pulls = status["pulls"]
                         group["latest"].update(pulls=len(pulls), more=False)

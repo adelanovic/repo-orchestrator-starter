@@ -97,6 +97,7 @@ function details() {
   if (automatic) {
     box.append(el('h3','Automatic Sonnet reviews'));
     const status = !automatic.time ? 'Waiting for first check' :
+      automatic.deferred ? automatic.deferred+' reviews deferred until the next UTC day' :
       automatic.failed ? 'Review check failed. Retrying on the next scan.' :
       latest.pulls === 0 ? 'No open PRs to review' :
       reviews.length + ' reviewed / ' + (latest.pulls ?? 'unknown') + ' open';
@@ -157,7 +158,7 @@ function render() {
     if (projects[name].automatic) {
       const auto = projects[name].automatic;
       const count = projects[name].reviews.length;
-      const summary = auto.failed ? 'Review error' : !auto.time ? 'Waiting for first check' :
+      const summary = auto.deferred ? 'Daily limit reached' : auto.failed ? 'Review error' : !auto.time ? 'Waiting for first check' :
         auto.overdue ? 'Check overdue' :
         count ? count+' reviewed' : latest.pulls ? 'Review pending' : 'Last check '+date(auto.time);
       identity.append(el('small','Sonnet / '+summary,'auto-review'));

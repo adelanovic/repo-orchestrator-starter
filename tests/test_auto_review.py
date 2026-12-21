@@ -36,7 +36,29 @@ class AutomaticReviews(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = auto_review.scan(dict(github="org/project", branch="main"), Path(tmp))
             self.assertEqual(result["failed"], 2)
-            self.assertFalse(list(Path(tmp).iterdir()))
+            self.assertFalse(list(Path(tmp).glob("*.json")))
 
     def test_disabled_by_default(self):
         self.assertIsNone(dashboard.automatic_status({"github": "org/web"}))
+
+    def test_budget_is_shared_and_per_pr(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for _ in range(3):
+                self.assertTrue(auto_review.reserve(folder, "org/web", 1))
+            self.assertFalse(auto_review.reserve(folder, "org/web", 1))
+            for n in range(9):
+                self.assertTrue(auto_review.reserve(folder, "org/library", n+1))
+            self.assertFalse(auto_review.reserve(folder, "org/new", 1))
+
+    @patch("auto_review.review_pr.review")
+    @patch("auto_review.agents.api")
+    def test_deferred_does_not_call_model(self, api, review):
+        api.return_value = [dict(number=1, html_url="url", head=dict(sha="a"), base=dict(sha="b"))]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for _ in range(3):
+                auto_review.reserve(folder, "org/web", 1)
+            result = auto_review.scan(dict(github="org/web", branch="main"), folder)
+            self.assertEqual(result["deferred"], 1)
+            review.assert_not_called()
