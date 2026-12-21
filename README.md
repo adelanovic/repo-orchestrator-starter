@@ -1,4 +1,4 @@
-﻿# Repo Orchestrator Starter
+# Repo Orchestrator Starter
 
 Check several GitHub repositories from one place. See which workflows failed,
 which scheduled jobs stopped running, and which pull requests touch CI.
@@ -6,7 +6,64 @@ Try a repair loop in Docker before connecting a model or granting write access.
 
 **Python 3.10+ · Standard library · GitHub Actions · MIT**
 
-## Try it in a minute
+## Start the dashboard
+
+Clone the repository and run `docker compose up -d --build`. Open
+[localhost:8787](http://127.0.0.1:8787). The sample shows a scheduled job
+that succeeded while its published data went stale, including three separate
+incidents. Filter by status, search by project or select a row for details.
+
+1. Select **Connect repositories** and enter one GitHub owner/repository per line.
+2. Download projects.local.json to the folder containing compose.yaml.
+3. Start live monitoring with the command below.
+
+```sh
+docker compose -f compose.yaml -f compose.live.yaml up -d --build
+```
+
+The dashboard scans on startup and every 30 minutes after each scan finishes.
+Refresh the config by restarting the service. Public targets work without
+credentials, subject to GitHub API limits. For larger sets or private targets,
+export GH_TOKEN with read access to contents, Actions and pull requests before
+starting live mode. The live Compose file forwards that variable if set.
+Use explicit repository names in Docker. The @self shortcut needs GitHub CLI
+or Actions. The container requires neither a Docker socket nor AI keys.
+
+Run `docker compose down` to stop it. The history volume survives restarts.
+The dashboard needs a running host. The GitHub Actions monitor runs separately
+and does not synchronize its history to your computer.
+
+For a local Python process, run `python dashboard.py` for sample data or
+`python dashboard.py --config projects.local.json --history history.db` for
+live results using GitHub CLI. Add `--history history.db` to an online CLI scan
+or repair to record its result in the same local timeline. Use a different
+database for unrelated project sets. History uses the project key as identity
+and retains 100 scans and 100 repair summaries per project. Repeated failed
+scans of one check count as one incident until that failure disappears.
+The supervisor combines worker results and suggests next steps. It cannot
+execute those suggestions.
+
+## Check the published result
+
+Add an outcomes object inside a project. Use stable, trusted public HTTPS
+endpoints with responses of at most 1 MiB and no redirects.
+
+```json
+"outcomes": {
+  "Homepage": {"url": "https://example.org/", "contains": "Example Domain"},
+  "Freshness": {"url": "https://example.org/status.json", "field": "data.updated_at", "max_age_hours": 36},
+  "Rows": {"url": "https://example.org/status.json", "field": "data.rows", "minimum": 1}
+}
+```
+
+Replace the example URLs before running. A URL alone checks HTTP success.
+A dotted field selects a JSON object property. Age checks expect ISO 8601
+timestamps with a timezone and reject future dates. Minimum checks accept
+numbers or array lengths. A failed outcome fails the scan and blocks deployment.
+Choose checks appropriate for the current release to avoid blocking a recovery
+deployment. A successful HTTP response alone cannot establish data freshness.
+
+## Try the CLI
 
 Choose **Use this template** on GitHub, create a repository with a main branch,
 and clone it. From the checkout, run these commands with Python and Git.
@@ -84,7 +141,23 @@ deployment. See the JSON deployment_blockers field for details.
 ## Optional AI and write operations
 
 The hosted workflows never invoke a model, publish patches or deploy.
-For local model calls, set OPENAI_MODEL and OPENAI_API_KEY in the environment.
+For local model calls, set AI_PROVIDER and AI_MODEL in the environment.
+Use the provider's model identifier. OpenAI is the default and OPENAI_MODEL
+is still accepted for it.
+
+| AI_PROVIDER | Credential |
+| --- | --- |
+| openai | OPENAI_API_KEY |
+| anthropic | ANTHROPIC_API_KEY |
+| gemini | GEMINI_API_KEY |
+| ollama | Local service at 127.0.0.1:11434 with a downloaded model |
+
+Optionally set both REVIEW_PROVIDER and REVIEW_MODEL for a separate repair
+reviewer. Otherwise the same model receives a separate review request.
+The reviewer receives the original source, diagnosis, patch and test output.
+Only an exact APPROVE response after passing tests can verify a candidate.
+A rejection goes back to the writer for another attempt, up to three total.
+Exhaustion requires human intervention. Provider tests use simulated responses.
 Review [the data and execution boundaries](SECURITY.md) first.
 
 - `python orchestrator.py scan web --config projects.local.json --ai` adds

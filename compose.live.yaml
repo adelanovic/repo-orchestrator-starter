@@ -1,0 +1,7 @@
+services:
+  dashboard:
+    command: ["--config", "/app/projects.json"]
+    environment:
+      - GH_TOKEN
+    volumes:
+      - ./projects.local.json:/app/projects.json:ro

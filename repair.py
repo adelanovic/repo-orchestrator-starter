@@ -67,7 +67,7 @@ def candidate(original, raw):
     return updated
 
 
-def repair_loop(root, config, failures, ask, test=test_agent):
+def repair_loop(root, config, failures, ask, test=test_agent, reviewer=None):
     original = sources(root, config["files"])
     passed, output = test(root, config)
     state = {"attempts": [], "status": "not_reproduced"}
@@ -104,9 +104,11 @@ def repair_loop(root, config, failures, ask, test=test_agent):
         attempt["passed"] = passed
         feedback = {"patch": diff[:5000], "result": log}
         if passed:
-            answer = ask("Review the fix for correctness, regressions and test bypasses. "
-                         "Return exactly APPROVE if safe, otherwise explain the rejection.",
-                         {"patch": diff, "original": original, "diagnosis": diagnosis[:1500]})
+            review = reviewer or ask
+            answer = review("Review the fix for correctness, regressions and test bypasses. "
+                            "Return exactly APPROVE if safe, otherwise explain the rejection.",
+                            {"patch": diff, "original": original, "diagnosis": diagnosis[:1500],
+                             "baseline": output, "retest": log})
             attempt["review"] = answer[:1500]
             if answer.strip() == "APPROVE":
                 state.update(status="verified", patch=diff)
@@ -178,7 +180,11 @@ def repair(p, publish=False):
         if git(repo, "rev-parse", "HEAD") != sha:
             raise ValueError("Branch changed before reproduction")
         prepare(repo, root)
-        state = repair_loop(root, config, failures, agents.advise)
+
+        def review(role, evidence):
+            return agents.advise(role, evidence, review=True)
+
+        state = repair_loop(root, config, failures, agents.advise, reviewer=review)
         state["sha"] = sha
         if state["status"] == "verified" and publish:
             state["commit"] = commit(repo, root, config, branch)

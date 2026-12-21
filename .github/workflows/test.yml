@@ -11,3 +11,11 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -v
       - run: python3 orchestrator.py demo
+      - name: Verify dashboard sample
+        run: |
+          node --check web/app.js
+          docker compose up -d --build
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8787/api/status |
+            python3 -c 'import json, sys; d=json.load(sys.stdin); assert d["sample"] and d["projects"]["daily-metrics"]["latest"]["status"]=="attention"'
+      - if: always()
+        run: docker compose down

@@ -1,0 +1,11 @@
+*
+!agents.py
+!orchestrator.py
+!repair.py
+!outcomes.py
+!operations.py
+!dashboard.py
+!web/
+!web/index.html
+!web/style.css
+!web/app.js

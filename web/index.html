@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repository overview · Orchestrator</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<strong><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M6 7v18m0-9h9q10 0 10-9m-10 9q10 0 10 9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="6" cy="7" r="4"/><circle cx="6" cy="25" r="4"/><circle cx="25" cy="7" r="4"/><circle cx="25" cy="25" r="4"/></svg>Orchestrator</strong>
+<span id="mode">Connecting</span><button id="setup">Connect repositories</button>
+</div></header>
+<main class="wrap">
+<div class="bar title"><h1>Repository overview</h1><span id="time" role="status"></span></div>
+<section id="metrics" aria-label="Filter repositories by status"></section>
+<div class="layout">
+<section class="panel"><div class="bar section"><h2>Repositories</h2><input type="search" id="search" placeholder="Find a project" aria-label="Find a project"></div>
+<div id="list"></div><footer>Scan history runs from oldest to newest. Select a repository to inspect its checks.</footer>
+</section>
+<aside class="panel" id="details" aria-live="polite"></aside>
+</div>
+</main>
+<dialog><button id="close">Close</button><h2>Connect repositories</h2>
+<p>Enter one GitHub repository per line. Use the default branch name after a space if it differs from main.</p>
+<textarea id="repos" rows="4" aria-label="GitHub repositories" placeholder="owner/repository main"></textarea>
+<button id="generate">Download projects.local.json</button><p id="message" role="status"></p>
+<p>Save the file beside compose.yaml. Run this command in that folder to replace the sample with your live scan.</p>
+<pre>docker compose -f compose.yaml -f compose.live.yaml up -d --build</pre>
+<p>Public repositories work without a token. For private access, set GH_TOKEN in the shell before starting Compose. Your entries stay in this browser until you download the file.</p>
+</dialog>
+</body></html>

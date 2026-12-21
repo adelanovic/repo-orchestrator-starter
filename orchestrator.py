@@ -8,6 +8,8 @@ import re
 import sys
 
 import agents
+import operations
+import outcomes
 import repair
 
 
@@ -28,6 +30,7 @@ def load(path, offline=False):
             raise ValueError(f"Invalid GitHub repository for {name}")
         if not re.fullmatch(r"[\w][\w./-]*", p["branch"]):
             raise ValueError(f"Invalid branch for {name}")
+        outcomes.validate(p.get("outcomes", {}))
         monitor = p.get("monitor", {})
         if not isinstance(monitor, dict):
             raise ValueError("monitor must map workflows to events")
@@ -63,6 +66,9 @@ def gate(p, report):
         run = report.get("ci", {}).get("runs", {}).get(workflow, {})
         if run.get("state") != "success":
             reasons.append(f"{workflow} is {run.get('state', 'unverified')}")
+    for name in p.get("outcomes", {}):
+        if report.get("outcomes", {}).get(name, {}).get("state") != "success":
+            reasons.append(f"Outcome {name} unverified or failed")
     return reasons
 
 
@@ -83,16 +89,22 @@ def inspect_project(p, offline=False, remote_only=False, ai=False):
                 for event in events:
                     tasks[f"{workflow}/{event}"] = pool.submit(
                         agents.monitor_run, p, workflow, event, ai)
+        if not offline:
+            for name, check in p.get("outcomes", {}).items():
+                tasks["outcome/" + name] = pool.submit(outcomes.probe, check)
         for name, task in tasks.items():
             try:
                 result = task.result()
-                if "/" in name:
+                if name.startswith("outcome/"):
+                    report.setdefault("outcomes", {})[name[8:]] = result
+                elif "/" in name:
                     report.setdefault("monitor", {})[name] = result
                 else:
                     report[name] = result
             except Exception as exc:
                 report["errors"][name] = str(exc)
     report["deployment_blockers"] = gate(p, report)
+    report["triage"] = operations.supervise(report)
     return report
 
 
@@ -109,12 +121,7 @@ def dispatch(p, report, approval):
 
 
 def scan_failed(report):
-    runs = list(report.get("ci", {}).get("runs", {}).values())
-    runs.extend(report.get("monitor", {}).values())
-    return bool(report["errors"]) or any(
-        run.get("overdue") or run["state"] in (
-            "failure", "timed_out", "cancelled", "action_required", "startup_failure", "stale")
-        for run in runs)
+    return operations.supervise(report)["status"] == "attention"
 
 
 def summary(reports, projects):
@@ -133,9 +140,10 @@ def summary(reports, projects):
         rows = [(key + " / push at HEAD", run)
                 for key, run in report.get("ci", {}).get("runs", {}).items()]
         rows.extend(report.get("monitor", {}).items())
+        rows.extend(("Outcome / " + key, value) for key, value in report.get("outcomes", {}).items())
         rows.extend((key, {"state": "agent error"}) for key in report["errors"])
         if not rows:
-            lines.append(f"{prefix} No push CI at HEAD or configured monitors | - | - |")
+            lines.append(f"{prefix} No checks observed | - | - |")
         for key, run in rows:
             label = clean(run["state"])
             if run.get("overdue"):
@@ -158,6 +166,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--offline", action="store_true")
     mode.add_argument("--remote-only", action="store_true")
+    parser.add_argument("--history", type=Path, help="SQLite history for online scans and repairs")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--approve-sha")
     parser.add_argument("--publish", action="store_true")
@@ -174,8 +183,13 @@ def main():
     projects = load(args.config.resolve(), args.offline)
     if args.project and args.project not in projects:
         parser.error("Unknown project")
-    if args.ai and not (os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")):
-        parser.error("--ai requires OPENAI_API_KEY and OPENAI_MODEL")
+    if args.ai:
+        try:
+            agents.model_config()
+            if args.action == "repair":
+                agents.model_config(review=True)
+        except ValueError as exc:
+            parser.error(str(exc))
     if args.action == "deploy" and (not args.project or not args.approve_sha or args.offline):
         parser.error("deploy requires an online scan, one project and --approve-sha")
     reports = {}
@@ -189,10 +203,14 @@ def main():
             except Exception as exc:
                 result = {"status": "error", "message": str(exc)}
             reports[name] = result
+            if args.history:
+                operations.record(args.history, name, result, "repair")
             failed |= result["status"] in ("error", "exhausted", "not_reproduced")
             continue
         report = inspect_project(project, args.offline, args.remote_only, args.ai)
         reports[name] = report
+        if args.action == "scan" and args.history and not args.offline:
+            operations.record(args.history, name, report)
         if args.action == "deploy":
             try:
                 dispatch(project, report, args.approve_sha)
